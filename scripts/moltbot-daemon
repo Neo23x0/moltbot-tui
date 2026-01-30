@@ -1,0 +1,105 @@
+#!/bin/bash
+# Moltbot Daemon - auto-restart in tmux
+# Usage: moltbot-daemon [start|stop|attach|status]
+
+set -e
+
+SESSION_NAME="moltbot"
+MOLTBOT_DIR="${MOLTBOT_DIR:-$(dirname "$(dirname "$(realpath "$0")")")}"
+RESTART_DELAY=5
+
+start() {
+    if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+        echo "⚠️  Moltbot already running in tmux session '$SESSION_NAME'"
+        echo "Use: $0 attach"
+        return 1
+    fi
+    
+    # Verify moltbot directory exists
+    if [[ ! -f "$MOLTBOT_DIR/index.js" ]]; then
+        echo "❌ Moltbot not found at $MOLTBOT_DIR"
+        echo "Set MOLTBOT_DIR or run from moltbot directory"
+        return 1
+    fi
+
+    # Create detached tmux session with auto-restart loop
+    tmux new-session -d -s "$SESSION_NAME" -c "$MOLTBOT_DIR" \
+        "while true; do node index.js 2>&1; echo ''; echo '🔄 Moltbot exited, restarting in ${RESTART_DELAY}s...'; sleep $RESTART_DELAY; done"
+    
+    echo "✅ Moltbot daemon started in tmux session '$SESSION_NAME'"
+    echo ""
+    echo "Commands:"
+    echo "  $0 attach   - View Moltbot (Ctrl+B, D to detach)"
+    echo "  $0 stop     - Stop daemon"
+    echo "  $0 status   - Check status"
+}
+
+stop() {
+    if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+        tmux kill-session -t "$SESSION_NAME"
+        echo "✅ Moltbot daemon stopped"
+    else
+        echo "Moltbot daemon not running"
+    fi
+}
+
+attach() {
+    if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+        tmux attach-session -t "$SESSION_NAME"
+    else
+        echo "❌ Moltbot daemon not running"
+        echo "Use: $0 start"
+        return 1
+    fi
+}
+
+status() {
+    if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+        echo "✅ Moltbot daemon running"
+        echo ""
+        echo "Session: $SESSION_NAME"
+        tmux list-windows -t "$SESSION_NAME" 2>/dev/null || true
+    else
+        echo "❌ Moltbot daemon not running"
+        return 1
+    fi
+}
+
+logs() {
+    if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+        tmux capture-pane -t "$SESSION_NAME" -p | tail -50
+    else
+        echo "❌ Moltbot daemon not running"
+        return 1
+    fi
+}
+
+case "${1:-status}" in
+    start)  start ;;
+    stop)   stop ;;
+    attach) attach ;;
+    status) status ;;
+    logs)   logs ;;
+    restart)
+        stop 2>/dev/null || true
+        sleep 1
+        start
+        ;;
+    *)
+        echo "Moltbot Daemon - Auto-restarting TUI in tmux"
+        echo ""
+        echo "Usage: $0 [command]"
+        echo ""
+        echo "Commands:"
+        echo "  start    Start daemon in background"
+        echo "  stop     Stop daemon"
+        echo "  restart  Restart daemon"
+        echo "  attach   Attach to tmux session (Ctrl+B, D to detach)"
+        echo "  status   Show daemon status"
+        echo "  logs     Show recent output"
+        echo ""
+        echo "Environment:"
+        echo "  MOLTBOT_DIR  Path to moltbot directory (default: auto-detect)"
+        exit 1
+        ;;
+esac

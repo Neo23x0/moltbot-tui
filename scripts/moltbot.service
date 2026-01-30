@@ -1,0 +1,27 @@
+# Moltbot systemd user service (optional alternative to tmux daemon)
+# Install: cp moltbot.service ~/.config/systemd/user/
+#          systemctl --user daemon-reload
+#          systemctl --user enable --now moltbot
+#
+# Note: This runs without a TTY, so the visual display won't work.
+# Use the tmux-based daemon (moltbot-daemon) for interactive use.
+# This service is useful for headless logging/monitoring only.
+
+[Unit]
+Description=Moltbot TUI Monitor
+After=clawdbot-gateway.service
+Wants=clawdbot-gateway.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/clawd/moltbot
+ExecStart=/usr/bin/node %h/clawd/moltbot/index.js
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=10
+Environment=TERM=dumb
+Environment=NO_COLOR=1
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,26 @@
+{
+  "name": "moltbot-tui",
+  "version": "0.4.0",
+  "description": "Visual Terminal Activity Display for Moltbot",
+  "main": "index.js",
+  "type": "module",
+  "bin": {
+    "moltbot-tui": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "demo": "node index.js --demo"
+  },
+  "keywords": [
+    "moltbot",
+    "tui",
+    "terminal",
+    "monitor",
+    "tamagotchi"
+  ],
+  "author": "Florian (cyb3rops)",
+  "license": "MIT",
+  "dependencies": {
+    "blessed": "^0.1.81"
+  }
+}
